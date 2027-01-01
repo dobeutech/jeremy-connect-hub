@@ -8,12 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Mail, Lock, Github, Chrome, Apple, ArrowLeft } from 'lucide-react';
-import { z } from 'zod';
-
-const authSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+import { getAuthErrors } from '@/lib/auth-validation';
 
 const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -33,32 +28,11 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
-  const validateForm = () => {
-    try {
-      authSchema.parse({ email, password });
-      if (isSignUp && password !== confirmPassword) {
-        setErrors({ confirmPassword: 'Passwords do not match' });
-        return false;
-      }
-      setErrors({});
-      return true;
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        const fieldErrors: { [key: string]: string } = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            fieldErrors[err.path[0] as string] = err.message;
-          }
-        });
-        setErrors(fieldErrors);
-      }
-      return false;
-    }
-  };
-
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    const fieldErrors = getAuthErrors(email, password, isSignUp ? confirmPassword : undefined);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
 
     setLoading(true);
     try {
